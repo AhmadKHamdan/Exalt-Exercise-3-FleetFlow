@@ -1,10 +1,10 @@
 package com.fleet.gateway.service;
 
-import com.fleet.common.dtos.CarRequest;
-import com.fleet.common.dtos.CarResponse;
-
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+
+import com.fleet.common.dtos.CarRequest;
+import com.fleet.common.dtos.CarResponse;
 
 public interface CarService {
 

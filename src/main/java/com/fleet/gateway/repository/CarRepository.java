@@ -1,35 +1,40 @@
 package com.fleet.gateway.repository;
 
-import com.aerospike.client.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Repository;
+
+import com.aerospike.client.AerospikeClient;
+import com.aerospike.client.AerospikeException;
+import com.aerospike.client.Bin;
+import com.aerospike.client.Key;
 import com.aerospike.client.Record;
 import com.aerospike.client.async.NioEventLoops;
 import com.aerospike.client.listener.DeleteListener;
+import com.aerospike.client.listener.RecordListener;
 import com.aerospike.client.listener.RecordSequenceListener;
 import com.aerospike.client.listener.WriteListener;
 import com.aerospike.client.policy.RecordExistsAction;
 import com.aerospike.client.policy.ScanPolicy;
 import com.aerospike.client.policy.WritePolicy;
 import com.fleet.gateway.model.Car;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Repository;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.CompletableFuture;
 
 @Repository
 public class CarRepository {
 
-    private static final String setName = "cars";
+    private static final String SET_NAME = "cars";
     private final AerospikeClient client;
     private final NioEventLoops eventLoops;
+    private final String namespace;
 
-    @Value("${spring.data.aerospike.namespace}")
-    private String namespace;
-
-    public CarRepository(AerospikeClient client, NioEventLoops eventLoops) {
+    public CarRepository(AerospikeClient client, NioEventLoops eventLoops,
+            @Value("${aerospike.namespace}") String namespace) {
         this.client = client;
         this.eventLoops = eventLoops;
+        this.namespace = namespace;
     }
 
     public CompletableFuture<Void> save(Car car) {
@@ -38,11 +43,10 @@ public class CarRepository {
         WritePolicy writePolicy = new WritePolicy(client.writePolicyDefault);
         writePolicy.recordExistsAction = RecordExistsAction.CREATE_ONLY;
 
-        Key key = new Key(namespace, setName, car.getNumberPlate());
+        Key key = new Key(namespace, SET_NAME, car.getNumberPlate());
         Bin[] bins = {
                 new Bin("brand", car.getBrand()),
                 new Bin("model", car.getModel()),
-                new Bin("region", car.getRegion()),
                 new Bin("available", car.isAvailable())
         };
 
@@ -70,13 +74,8 @@ public class CarRepository {
         client.scanAll(eventLoops.next(), new RecordSequenceListener() {
             @Override
             public void onRecord(Key key, Record record) throws AerospikeException {
-                cars.add(new Car(
-                        key.userKey.toString(),
-                        record.getString("brand"),
-                        record.getString("model"),
-                        record.getString("region"),
-                        record.getBoolean("available")
-                ));
+                cars.add(new Car(key.userKey.toString(), record.getString("brand"),
+                        record.getString("model"), record.getBoolean("available")));
             }
 
             @Override
@@ -88,15 +87,40 @@ public class CarRepository {
             public void onFailure(AerospikeException e) {
                 future.completeExceptionally(e);
             }
-        }, scanPolicy, namespace, setName);
+        }, scanPolicy, namespace, SET_NAME);
 
         return future;
     }
 
-    public CompletableFuture<Void> deleteById(String id) {
+    public CompletableFuture<Car> findById(String numberPlate) {
+        CompletableFuture<Car> future = new CompletableFuture<>();
+
+        Key key = new Key(namespace, SET_NAME, numberPlate);
+        client.get(eventLoops.next(), new RecordListener() {
+            @Override
+            public void onSuccess(Key key, Record record) {
+                if (record == null) {
+                    future.complete(null);
+                    return;
+                }
+                Car car = new Car(key.userKey.toString(), record.getString("brand"),
+                        record.getString("model"), record.getBoolean("available"));
+                future.complete(car);
+            }
+
+            @Override
+            public void onFailure(AerospikeException e) {
+                future.completeExceptionally(e);
+            }
+        }, null, key);
+
+        return future;
+    }
+
+    public CompletableFuture<Void> deleteById(String numberPlate) {
         CompletableFuture<Void> future = new CompletableFuture<>();
 
-        Key key = new Key(namespace, setName, id);
+        Key key = new Key(namespace, SET_NAME, numberPlate);
 
         client.delete(eventLoops.next(), new DeleteListener() {
             @Override
@@ -104,7 +128,7 @@ public class CarRepository {
                 if (existed) {
                     future.complete(null);
                 } else {
-                    future.completeExceptionally(new RuntimeException("Car not found: " + id));
+                    future.completeExceptionally(new RuntimeException("Car not found: " + numberPlate));
                 }
             }
 

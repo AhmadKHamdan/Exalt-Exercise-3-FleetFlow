@@ -35,7 +35,7 @@ public class AerospikeConfig {
         defaultWritePolicy.sendKey = true;
         clientPolicy.writePolicyDefault = defaultWritePolicy;
 
-        Host[] hosts = new Host[]{new Host(host, port)};
+        Host[] hosts = new Host[] { new Host(host, port) };
         return new AerospikeClient(clientPolicy, hosts);
     }
 }

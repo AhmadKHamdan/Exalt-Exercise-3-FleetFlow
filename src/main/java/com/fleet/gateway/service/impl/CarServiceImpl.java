@@ -23,12 +23,15 @@ public class CarServiceImpl implements CarService {
 
     @Override
     public CompletableFuture<CarResponse> createCar(CarRequest request) {
-        Car car = new Car(request.numberPlate(), request.brand(), request.model(), request.region(), true);
+        Car car = new Car(request.numberPlate(), request.brand(), request.model(), true);
         return carRepository.save(car)
-                .thenApply(v -> new CarResponse(car.getNumberPlate(), car.getBrand(), car.getModel(), car.getRegion(), car.isAvailable()))
+                .thenApply(
+                        v -> new CarResponse(car.getNumberPlate(), car.getBrand(), car.getModel(), car.isAvailable()))
                 .exceptionally(ex -> {
-                    if (ex.getCause() instanceof AerospikeException ae && ae.getResultCode() == ResultCode.KEY_EXISTS_ERROR) {
-                        throw new ResponseStatusException(HttpStatus.CONFLICT, "Car with plate " + request.numberPlate() + " already exists");
+                    if (ex.getCause() instanceof AerospikeException ae
+                            && ae.getResultCode() == ResultCode.KEY_EXISTS_ERROR) {
+                        throw new ResponseStatusException(HttpStatus.CONFLICT,
+                                "Car with plate " + request.numberPlate() + " already exists");
                     }
                     throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error");
                 });
@@ -36,8 +39,10 @@ public class CarServiceImpl implements CarService {
 
     @Override
     public CompletableFuture<List<CarResponse>> getAllCars() {
-        return carRepository.findAll().thenApply(cars -> cars.stream().map(car -> new CarResponse(car.getNumberPlate(),
-                car.getBrand(), car.getModel(), car.getRegion(), car.isAvailable())).toList());
+        return carRepository.findAll()
+                .thenApply(cars -> cars.stream().map(
+                        car -> new CarResponse(car.getNumberPlate(), car.getBrand(), car.getModel(), car.isAvailable()))
+                        .toList());
     }
 
     @Override
