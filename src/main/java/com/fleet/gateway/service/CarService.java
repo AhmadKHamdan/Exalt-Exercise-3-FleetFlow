@@ -10,7 +10,7 @@ public interface CarService {
 
     CompletableFuture<CarResponse> createCar(CarRequest request);
 
-    List<CarResponse> getAllCars();
+    CompletableFuture<List<CarResponse>> getAllCars();
 
-    void DeleteCar(Long carId);
+    CompletableFuture<Void> deleteCar(String carId);
 }
