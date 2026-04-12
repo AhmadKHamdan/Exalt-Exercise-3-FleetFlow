@@ -29,8 +29,7 @@ public class CarRepository {
     public CompletableFuture<Void> save(Car car) {
         CompletableFuture<Void> future = new CompletableFuture<>();
 
-        String set = "cars";
-        Key key = new Key(namespace, set, car.getId());
+        Key key = new Key(namespace, "cars", car.getNumberPlate());
         Bin[] bins = {
                 new Bin("brand", car.getBrand()),
                 new Bin("model", car.getModel()),
@@ -45,10 +44,10 @@ public class CarRepository {
             }
 
             @Override
-            public void onFailure(AerospikeException exception) {
-                future.completeExceptionally(exception);
+            public void onFailure(AerospikeException e) {
+                future.completeExceptionally(e);
             }
-        }, null, key, bins);
+        }, client.writePolicyDefault, key, bins);
 
         return future;
     }

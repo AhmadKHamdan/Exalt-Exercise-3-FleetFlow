@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class Car {
 
-    private String id;
+    private String numberPlate;
     private String brand;
     private String model;
     private String region;

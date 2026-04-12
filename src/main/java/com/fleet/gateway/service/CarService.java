@@ -4,10 +4,11 @@ import com.fleet.common.dtos.CarRequest;
 import com.fleet.common.dtos.CarResponse;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 public interface CarService {
 
-    CarResponse CreateCar(CarRequest request);
+    CompletableFuture<CarResponse> createCar(CarRequest request);
 
     List<CarResponse> getAllCars();
 
