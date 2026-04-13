@@ -1,10 +1,10 @@
 package com.fleet.ministry.model;
 
+import java.time.LocalDate;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.time.LocalDate;
 
 @Data
 @NoArgsConstructor
@@ -16,5 +16,4 @@ public class License {
     private LocalDate dateOfBirth;
     private String nationalId;
     private LocalDate expiryDate;
-    private boolean valid;
 }

@@ -1,8 +1,14 @@
 package com.fleet.ministry.service;
 
-import com.fleet.gateway.dtos.LicenseResponse;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+
+import com.fleet.ministry.dtos.LicenseRequest;
+import com.fleet.ministry.dtos.LicenseResponse;
 
 public interface LicenseService {
 
-    LicenseResponse getLicenseByNumber(String number);
+    CompletableFuture<LicenseResponse> createLicense(LicenseRequest request);
+
+    CompletableFuture<List<LicenseResponse>> getAllLicenses();
 }
