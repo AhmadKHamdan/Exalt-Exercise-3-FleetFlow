@@ -20,6 +20,7 @@ import com.aerospike.client.listener.WriteListener;
 import com.aerospike.client.policy.RecordExistsAction;
 import com.aerospike.client.policy.ScanPolicy;
 import com.aerospike.client.policy.WritePolicy;
+import com.fleet.common.exception.NotFoundException;
 import com.fleet.gateway.model.RentalOrder;
 
 @Repository
@@ -44,8 +45,8 @@ public class RentalOrderRepository {
 
     public CompletableFuture<RentalOrder> save(RentalOrder order) {
         CompletableFuture<RentalOrder> future = new CompletableFuture<>();
-
         Key key = new Key(namespace, SET_NAME, order.getOrderId());
+
         Bin[] bins = {
                 new Bin("customerName", order.getCustomerName()),
                 new Bin("licenseNumber", order.getLicenseNumber()),
@@ -72,19 +73,17 @@ public class RentalOrderRepository {
 
     public CompletableFuture<List<RentalOrder>> findAll() {
         CompletableFuture<List<RentalOrder>> future = new CompletableFuture<>();
-        List<RentalOrder> rentalOrders = new ArrayList<>();
+        List<RentalOrder> list = new ArrayList<>();
 
         client.scanAll(eventLoops.next(), new RecordSequenceListener() {
             @Override
-            public void onRecord(Key key, Record record) throws AerospikeException {
-                rentalOrders.add(new RentalOrder(key.userKey.toString(), record.getString("customerName"),
-                        record.getString("licenseNumber"), record.getString("carNumberPlate"),
-                        record.getString("carBrand"), record.getString("carModel"), record.getString("region")));
+            public void onRecord(Key key, Record record) {
+                list.add(mapRecord(key, record));
             }
 
             @Override
             public void onSuccess() {
-                future.complete(rentalOrders);
+                future.complete(list);
             }
 
             @Override
@@ -98,19 +97,17 @@ public class RentalOrderRepository {
 
     public CompletableFuture<RentalOrder> findById(String orderId) {
         CompletableFuture<RentalOrder> future = new CompletableFuture<>();
-
         Key key = new Key(namespace, SET_NAME, orderId);
 
         client.get(eventLoops.next(), new RecordListener() {
             @Override
             public void onSuccess(Key key, Record record) {
                 if (record == null) {
-                    future.complete(null);
+                    future.completeExceptionally(NotFoundException.forOrder(orderId));
                     return;
                 }
-                future.complete(new RentalOrder(key.userKey.toString(), record.getString("customerName"),
-                        record.getString("licenseNumber"), record.getString("carNumberPlate"),
-                        record.getString("carBrand"), record.getString("carModel"), record.getString("region")));
+
+                future.complete(mapRecord(key, record));
             }
 
             @Override
@@ -124,25 +121,32 @@ public class RentalOrderRepository {
 
     public CompletableFuture<Void> deleteById(String orderId) {
         CompletableFuture<Void> future = new CompletableFuture<>();
-
         Key key = new Key(namespace, SET_NAME, orderId);
 
         client.delete(eventLoops.next(), new DeleteListener() {
             @Override
             public void onSuccess(Key key, boolean existed) {
-                if (existed) {
-                    future.complete(null);
-                } else {
-                    future.completeExceptionally(new RuntimeException("Rental order not found: " + orderId));
+                if (!existed) {
+                    future.completeExceptionally(NotFoundException.forOrder(orderId));
+                    return;
                 }
+
+                future.complete(null);
             }
 
             @Override
             public void onFailure(AerospikeException e) {
                 future.completeExceptionally(e);
             }
+
         }, client.writePolicyDefault, key);
 
         return future;
+    }
+
+    private RentalOrder mapRecord(Key key, Record record) {
+        return new RentalOrder(key.userKey.toString(), record.getString("customerName"),
+                record.getString("licenseNumber"), record.getString("carNumberPlate"), record.getString("carBrand"),
+                record.getString("carModel"), record.getString("region"));
     }
 }

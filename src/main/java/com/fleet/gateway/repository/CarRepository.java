@@ -12,6 +12,7 @@ import com.aerospike.client.AerospikeException;
 import com.aerospike.client.Bin;
 import com.aerospike.client.Key;
 import com.aerospike.client.Record;
+import com.aerospike.client.ResultCode;
 import com.aerospike.client.async.NioEventLoops;
 import com.aerospike.client.listener.DeleteListener;
 import com.aerospike.client.listener.RecordListener;
@@ -20,12 +21,14 @@ import com.aerospike.client.listener.WriteListener;
 import com.aerospike.client.policy.RecordExistsAction;
 import com.aerospike.client.policy.ScanPolicy;
 import com.aerospike.client.policy.WritePolicy;
+import com.fleet.common.exception.DuplicateEntityException;
+import com.fleet.common.exception.NotFoundException;
 import com.fleet.gateway.model.Car;
 
 @Repository
 public class CarRepository {
 
-    private static final String SET_NAME = "cars";
+    private static final String SET = "cars";
     private final AerospikeClient client;
     private final NioEventLoops eventLoops;
     private final String namespace;
@@ -48,8 +51,8 @@ public class CarRepository {
 
     public CompletableFuture<Void> save(Car car) {
         CompletableFuture<Void> future = new CompletableFuture<>();
+        Key key = new Key(namespace, SET, car.getNumberPlate());
 
-        Key key = new Key(namespace, SET_NAME, car.getNumberPlate());
         Bin[] bins = {
                 new Bin("brand", car.getBrand()),
                 new Bin("model", car.getModel()),
@@ -64,7 +67,11 @@ public class CarRepository {
 
             @Override
             public void onFailure(AerospikeException e) {
-                future.completeExceptionally(e);
+                if (e.getResultCode() == ResultCode.KEY_EXISTS_ERROR) {
+                    future.completeExceptionally(new DuplicateEntityException(
+                            "Car with number plate " + car.getNumberPlate() + " already exists"));
+                    return;
+                }
             }
         }, writePolicy, key, bins);
 
@@ -77,9 +84,8 @@ public class CarRepository {
 
         client.scanAll(eventLoops.next(), new RecordSequenceListener() {
             @Override
-            public void onRecord(Key key, Record record) throws AerospikeException {
-                cars.add(new Car(key.userKey.toString(), record.getString("brand"),
-                        record.getString("model"), record.getBoolean("available")));
+            public void onRecord(Key key, Record record) {
+                cars.add(mapRecord(key, record));
             }
 
             @Override
@@ -91,25 +97,24 @@ public class CarRepository {
             public void onFailure(AerospikeException e) {
                 future.completeExceptionally(e);
             }
-        }, scanPolicy, namespace, SET_NAME);
+        }, scanPolicy, namespace, SET);
 
         return future;
     }
 
     public CompletableFuture<Car> findById(String numberPlate) {
         CompletableFuture<Car> future = new CompletableFuture<>();
+        Key key = new Key(namespace, SET, numberPlate);
 
-        Key key = new Key(namespace, SET_NAME, numberPlate);
         client.get(eventLoops.next(), new RecordListener() {
             @Override
             public void onSuccess(Key key, Record record) {
                 if (record == null) {
-                    future.complete(null);
+                    future.completeExceptionally(NotFoundException.forCar(numberPlate));
                     return;
                 }
-                Car car = new Car(key.userKey.toString(), record.getString("brand"),
-                        record.getString("model"), record.getBoolean("available"));
-                future.complete(car);
+
+                future.complete(mapRecord(key, record));
             }
 
             @Override
@@ -123,17 +128,17 @@ public class CarRepository {
 
     public CompletableFuture<Void> deleteById(String numberPlate) {
         CompletableFuture<Void> future = new CompletableFuture<>();
-
-        Key key = new Key(namespace, SET_NAME, numberPlate);
+        Key key = new Key(namespace, SET, numberPlate);
 
         client.delete(eventLoops.next(), new DeleteListener() {
             @Override
             public void onSuccess(Key key, boolean existed) {
-                if (existed) {
-                    future.complete(null);
-                } else {
-                    future.completeExceptionally(new RuntimeException("Car not found: " + numberPlate));
+                if (!existed) {
+                    future.completeExceptionally(NotFoundException.forCar(numberPlate));
+                    return;
                 }
+
+                future.complete(null);
             }
 
             @Override
@@ -148,7 +153,7 @@ public class CarRepository {
     public CompletableFuture<Void> setAvailable(String numberPlate, boolean available) {
         CompletableFuture<Void> future = new CompletableFuture<>();
 
-        Key key = new Key(namespace, SET_NAME, numberPlate);
+        Key key = new Key(namespace, SET, numberPlate);
         Bin bin = new Bin("available", available);
 
         client.put(eventLoops.next(), new WriteListener() {
@@ -164,5 +169,10 @@ public class CarRepository {
         }, updatePolicy, key, bin);
 
         return future;
+    }
+
+    private Car mapRecord(Key key, Record record) {
+        return new Car(key.userKey.toString(), record.getString("brand"), record.getString("model"),
+                record.getBoolean("available"));
     }
 }

@@ -6,13 +6,16 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Repository;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.aerospike.client.AerospikeClient;
 import com.aerospike.client.AerospikeException;
 import com.aerospike.client.Bin;
 import com.aerospike.client.Key;
 import com.aerospike.client.Record;
+import com.aerospike.client.ResultCode;
 import com.aerospike.client.async.NioEventLoops;
 import com.aerospike.client.listener.RecordListener;
 import com.aerospike.client.listener.RecordSequenceListener;
@@ -20,12 +23,13 @@ import com.aerospike.client.listener.WriteListener;
 import com.aerospike.client.policy.RecordExistsAction;
 import com.aerospike.client.policy.ScanPolicy;
 import com.aerospike.client.policy.WritePolicy;
+import com.fleet.common.exception.DuplicateEntityException;
 import com.fleet.ministry.model.License;
 
 @Repository
 public class LicenseRepository {
 
-    private static final String SET_NAME = "licenses";
+    private static final String SET = "licenses";
     private final AerospikeClient client;
     private final NioEventLoops eventLoops;
     private final String namespace;
@@ -44,8 +48,8 @@ public class LicenseRepository {
 
     public CompletableFuture<Void> save(License license) {
         CompletableFuture<Void> future = new CompletableFuture<>();
-
-        Key key = new Key(namespace, SET_NAME, license.getLicenseNumber());
+        Key key = new Key(namespace, SET, license.getLicenseNumber());
+        
         Bin[] bins = {
                 new Bin("holderName", license.getHolderName()),
                 new Bin("dateOfBirth", license.getDateOfBirth().toString()),
@@ -61,6 +65,12 @@ public class LicenseRepository {
 
             @Override
             public void onFailure(AerospikeException e) {
+                if (e.getResultCode() == ResultCode.KEY_EXISTS_ERROR) {
+                    future.completeExceptionally(new DuplicateEntityException(
+                            "License with number " + license.getLicenseNumber() + " already exists"));
+                    return;
+                }
+
                 future.completeExceptionally(e);
             }
         }, writePolicy, key, bins);
@@ -75,9 +85,7 @@ public class LicenseRepository {
         client.scanAll(eventLoops.next(), new RecordSequenceListener() {
             @Override
             public void onRecord(Key key, Record record) throws AerospikeException {
-                licenses.add(new License(key.userKey.toString(), record.getString("holderName"),
-                        LocalDate.parse(record.getString("dateOfBirth")), record.getString("nationalId"),
-                        LocalDate.parse(record.getString("expiryDate"))));
+                licenses.add(mapRecord(key, record));
             }
 
             @Override
@@ -89,26 +97,24 @@ public class LicenseRepository {
             public void onFailure(AerospikeException e) {
                 future.completeExceptionally(e);
             }
-        }, scanPolicy, namespace, SET_NAME);
+        }, scanPolicy, namespace, SET);
 
         return future;
     }
 
-    public CompletableFuture<License> findById(String licenseId) {
+    public CompletableFuture<License> findById(String licenseNumber) {
         CompletableFuture<License> future = new CompletableFuture<>();
-
-        Key key = new Key(namespace, SET_NAME, licenseId);
+        Key key = new Key(namespace, SET, licenseNumber);
 
         client.get(eventLoops.next(), new RecordListener() {
             @Override
             public void onSuccess(Key key, Record record) {
                 if (record == null) {
-                    future.complete(null);
+                    future.completeExceptionally(
+                            new ResponseStatusException(HttpStatus.NOT_FOUND, "License not found: " + licenseNumber));
                     return;
                 }
-                future.complete(new License(key.userKey.toString(), record.getString("holderName"),
-                        LocalDate.parse(record.getString("dateOfBirth")), record.getString("nationalId"),
-                        LocalDate.parse(record.getString("expiryDate"))));
+                future.complete(mapRecord(key, record));
             }
 
             @Override
@@ -118,5 +124,11 @@ public class LicenseRepository {
         }, null, key);
 
         return future;
+    }
+
+    private License mapRecord(Key key, Record record) {
+        return new License(key.userKey.toString(), record.getString("holderName"),
+                LocalDate.parse(record.getString("dateOfBirth")), record.getString("nationalId"),
+                LocalDate.parse(record.getString("expiryDate")));
     }
 }

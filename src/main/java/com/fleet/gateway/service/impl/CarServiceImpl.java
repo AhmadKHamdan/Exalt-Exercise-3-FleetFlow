@@ -3,12 +3,8 @@ package com.fleet.gateway.service.impl;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
-import com.aerospike.client.AerospikeException;
-import com.aerospike.client.ResultCode;
 import com.fleet.gateway.dtos.CarRequest;
 import com.fleet.gateway.dtos.CarResponse;
 import com.fleet.gateway.mapper.CarMapper;
@@ -28,15 +24,7 @@ public class CarServiceImpl implements CarService {
     @Override
     public CompletableFuture<CarResponse> createCar(CarRequest request) {
         Car car = new Car(request.numberPlate(), request.brand(), request.model(), true);
-        return carRepository.save(car).thenApply(v -> mapper.toResponse(car))
-                .exceptionally(ex -> {
-                    if (ex.getCause() instanceof AerospikeException ae
-                            && ae.getResultCode() == ResultCode.KEY_EXISTS_ERROR) {
-                        throw new ResponseStatusException(HttpStatus.CONFLICT,
-                                "Car with plate " + request.numberPlate() + " already exists");
-                    }
-                    throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error");
-                });
+        return carRepository.save(car).thenApply(v -> mapper.toResponse(car));
     }
 
     @Override
@@ -46,9 +34,6 @@ public class CarServiceImpl implements CarService {
 
     @Override
     public CompletableFuture<Void> deleteCar(String carId) {
-        return carRepository.deleteById(carId)
-                .exceptionally(ex -> {
-                    throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Car not found: " + carId);
-                });
+        return carRepository.deleteById(carId);
     }
 }
