@@ -8,8 +8,7 @@ import com.fleet.gateway.model.RentalOrder;
 @Component
 public class RentalOrderMapper {
     public RentalOrderResponse toResponse(RentalOrder order) {
-        return new RentalOrderResponse(order.getOrderId(), order.getCustomerName(), order.getCustomerDateOfBirth(),
-                order.getLicenseNumber(), order.getCarNumberPlate(), order.getCarBrand(), order.getCarModel(),
-                order.getRegion());
+        return new RentalOrderResponse(order.getOrderId(), order.getCustomerName(), order.getLicenseNumber(),
+                order.getCarNumberPlate(), order.getCarBrand(), order.getCarModel(), order.getRegion());
     }
 }

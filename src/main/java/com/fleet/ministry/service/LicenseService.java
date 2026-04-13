@@ -11,4 +11,6 @@ public interface LicenseService {
     CompletableFuture<LicenseResponse> createLicense(LicenseRequest request);
 
     CompletableFuture<List<LicenseResponse>> getAllLicenses();
+
+    CompletableFuture<LicenseResponse> getLicenseById(String licenseNumber);
 }

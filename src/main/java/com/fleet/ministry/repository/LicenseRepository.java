@@ -14,6 +14,7 @@ import com.aerospike.client.Bin;
 import com.aerospike.client.Key;
 import com.aerospike.client.Record;
 import com.aerospike.client.async.NioEventLoops;
+import com.aerospike.client.listener.RecordListener;
 import com.aerospike.client.listener.RecordSequenceListener;
 import com.aerospike.client.listener.WriteListener;
 import com.aerospike.client.policy.RecordExistsAction;
@@ -28,19 +29,21 @@ public class LicenseRepository {
     private final AerospikeClient client;
     private final NioEventLoops eventLoops;
     private final String namespace;
+    private final WritePolicy writePolicy;
+    private final ScanPolicy scanPolicy = new ScanPolicy();
 
     public LicenseRepository(AerospikeClient client, NioEventLoops eventLoops,
             @Value("${aerospike.namespace}") String namespace) {
         this.client = client;
         this.eventLoops = eventLoops;
         this.namespace = namespace;
+
+        this.writePolicy = new WritePolicy(client.writePolicyDefault);
+        this.writePolicy.recordExistsAction = RecordExistsAction.CREATE_ONLY;
     }
 
     public CompletableFuture<Void> save(License license) {
         CompletableFuture<Void> future = new CompletableFuture<>();
-
-        WritePolicy writePolicy = new WritePolicy(client.writePolicyDefault);
-        writePolicy.recordExistsAction = RecordExistsAction.CREATE_ONLY;
 
         Key key = new Key(namespace, SET_NAME, license.getLicenseNumber());
         Bin[] bins = {
@@ -69,8 +72,6 @@ public class LicenseRepository {
         CompletableFuture<List<License>> future = new CompletableFuture<>();
         List<License> licenses = new ArrayList<>();
 
-        ScanPolicy scanPolicy = new ScanPolicy();
-
         client.scanAll(eventLoops.next(), new RecordSequenceListener() {
             @Override
             public void onRecord(Key key, Record record) throws AerospikeException {
@@ -89,6 +90,32 @@ public class LicenseRepository {
                 future.completeExceptionally(e);
             }
         }, scanPolicy, namespace, SET_NAME);
+
+        return future;
+    }
+
+    public CompletableFuture<License> findById(String licenseId) {
+        CompletableFuture<License> future = new CompletableFuture<>();
+
+        Key key = new Key(namespace, SET_NAME, licenseId);
+
+        client.get(eventLoops.next(), new RecordListener() {
+            @Override
+            public void onSuccess(Key key, Record record) {
+                if (record == null) {
+                    future.complete(null);
+                    return;
+                }
+                future.complete(new License(key.userKey.toString(), record.getString("holderName"),
+                        LocalDate.parse(record.getString("dateOfBirth")), record.getString("nationalId"),
+                        LocalDate.parse(record.getString("expiryDate"))));
+            }
+
+            @Override
+            public void onFailure(AerospikeException e) {
+                future.completeExceptionally(e);
+            }
+        }, null, key);
 
         return future;
     }

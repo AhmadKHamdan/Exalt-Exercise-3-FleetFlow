@@ -29,19 +29,25 @@ public class CarRepository {
     private final AerospikeClient client;
     private final NioEventLoops eventLoops;
     private final String namespace;
+    private final WritePolicy writePolicy;
+    private final WritePolicy updatePolicy;
+    private final ScanPolicy scanPolicy = new ScanPolicy();
 
     public CarRepository(AerospikeClient client, NioEventLoops eventLoops,
             @Value("${aerospike.namespace}") String namespace) {
         this.client = client;
         this.eventLoops = eventLoops;
         this.namespace = namespace;
+
+        this.writePolicy = new WritePolicy(client.writePolicyDefault);
+        this.writePolicy.recordExistsAction = RecordExistsAction.CREATE_ONLY;
+
+        this.updatePolicy = new WritePolicy(client.writePolicyDefault);
+        this.updatePolicy.recordExistsAction = RecordExistsAction.UPDATE_ONLY;
     }
 
     public CompletableFuture<Void> save(Car car) {
         CompletableFuture<Void> future = new CompletableFuture<>();
-
-        WritePolicy writePolicy = new WritePolicy(client.writePolicyDefault);
-        writePolicy.recordExistsAction = RecordExistsAction.CREATE_ONLY;
 
         Key key = new Key(namespace, SET_NAME, car.getNumberPlate());
         Bin[] bins = {
@@ -68,8 +74,6 @@ public class CarRepository {
     public CompletableFuture<List<Car>> findAll() {
         CompletableFuture<List<Car>> future = new CompletableFuture<>();
         List<Car> cars = new ArrayList<>();
-
-        ScanPolicy scanPolicy = new ScanPolicy();
 
         client.scanAll(eventLoops.next(), new RecordSequenceListener() {
             @Override
@@ -143,8 +147,6 @@ public class CarRepository {
 
     public CompletableFuture<Void> setAvailable(String numberPlate, boolean available) {
         CompletableFuture<Void> future = new CompletableFuture<>();
-        WritePolicy updatePolicy = new WritePolicy(client.writePolicyDefault);
-        updatePolicy.recordExistsAction = RecordExistsAction.UPDATE_ONLY;
 
         Key key = new Key(namespace, SET_NAME, numberPlate);
         Bin bin = new Bin("available", available);

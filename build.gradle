@@ -2,6 +2,7 @@ plugins {
     id 'java'
     id 'org.springframework.boot' version '3.4.5'
     id 'io.spring.dependency-management' version '1.1.7'
+    id 'com.github.bjornvester.wsdl2java' version '2.0.2'  
 }
 
 group = 'com.final'
@@ -17,22 +18,73 @@ repositories {
     mavenCentral()
 }
 
+wsdl2java {
+    includes = ["src/main/resources/xsd/license-validation.xsd"]
+    generatedSourceDir = file("src/generated/java")
+}
+
+configurations {
+    jaxb
+}
+
 dependencies {
+    // Aerospike
     implementation 'com.aerospike:aerospike-client:7.2.1'
-    compileOnly 'org.projectlombok:lombok:1.18.30'
-    annotationProcessor 'org.projectlombok:lombok:1.18.30'
 
-    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    // Lombok
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
 
-    implementation 'org.springframework.boot:spring-boot-starter-web'
+    // Kafka
     implementation 'org.springframework.kafka:spring-kafka'
 
+    // REST
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+
+    // SOAP server
+    implementation 'org.springframework.boot:spring-boot-starter-web-services'
+    implementation 'wsdl4j:wsdl4j'
+
+    // SOAP client 
+    implementation 'org.springframework.ws:spring-ws-core'
+
+    // JAXB runtime
+    implementation 'org.glassfish.jaxb:jaxb-runtime'
+
+    // Validation
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+
+    // XJC tool
+    jaxb 'org.glassfish.jaxb:jaxb-xjc'
+    jaxb 'org.glassfish.jaxb:jaxb-runtime'
+
+    // Test
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.kafka:spring-kafka-test'
-
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 tasks.named('test') {
     useJUnitPlatform()
 }
+
+task generateJaxb(type: JavaExec) {
+    def xsdFile    = "$projectDir/src/main/resources/xsd/license-validation.xsd"
+    def outputDir  = "$buildDir/generated/sources/jaxb"
+
+    inputs.file xsdFile
+    outputs.dir outputDir
+
+    doFirst {
+        file(outputDir).mkdirs()
+    }
+
+    classpath = configurations.jaxb
+    mainClass = 'com.sun.tools.xjc.XJCFacade'
+    args xsdFile,
+         '-d', outputDir,
+         '-p', 'com.fleet.ministry.generated'
+}
+
+compileJava.dependsOn generateJaxb
+sourceSets.main.java.srcDirs += "$buildDir/generated/sources/jaxb"

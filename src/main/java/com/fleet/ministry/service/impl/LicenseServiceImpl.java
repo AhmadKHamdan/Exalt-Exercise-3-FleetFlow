@@ -44,4 +44,14 @@ public class LicenseServiceImpl implements LicenseService {
     public CompletableFuture<List<LicenseResponse>> getAllLicenses() {
         return licenseRepository.findAll().thenApply(licenses -> licenses.stream().map(mapper::toResponse).toList());
     }
+
+    @Override
+    public CompletableFuture<LicenseResponse> getLicenseById(String licenseNumber) {
+        return licenseRepository.findById(licenseNumber)
+                .thenApply(license -> {
+                    if (license == null)
+                        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "License not found: " + licenseNumber);
+                    return mapper.toResponse(license);
+                });
+    }
 }

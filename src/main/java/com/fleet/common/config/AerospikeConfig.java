@@ -21,14 +21,14 @@ public class AerospikeConfig {
     private int port;
 
     @Bean(destroyMethod = "close")
-    public NioEventLoops eventLoops() {
+    NioEventLoops eventLoops() {
         EventPolicy eventPolicy = new EventPolicy();
         int loops = Runtime.getRuntime().availableProcessors();
         return new NioEventLoops(eventPolicy, loops);
     }
 
     @Bean(destroyMethod = "close")
-    public AerospikeClient aerospikeClient(NioEventLoops eventLoops) {
+    AerospikeClient aerospikeClient(NioEventLoops eventLoops) {
         ClientPolicy clientPolicy = new ClientPolicy();
         clientPolicy.eventLoops = eventLoops;
 

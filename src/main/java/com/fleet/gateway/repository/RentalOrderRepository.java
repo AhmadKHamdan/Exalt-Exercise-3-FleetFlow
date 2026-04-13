@@ -1,6 +1,5 @@
 package com.fleet.gateway.repository;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -30,24 +29,25 @@ public class RentalOrderRepository {
     private final AerospikeClient client;
     private final NioEventLoops eventLoops;
     private final String namespace;
+    private final WritePolicy writePolicy;
+    private final ScanPolicy scanPolicy = new ScanPolicy();
 
     public RentalOrderRepository(AerospikeClient client, NioEventLoops eventLoops,
             @Value("${aerospike.namespace}") String namespace) {
         this.client = client;
         this.eventLoops = eventLoops;
         this.namespace = namespace;
+
+        this.writePolicy = new WritePolicy(client.writePolicyDefault);
+        this.writePolicy.recordExistsAction = RecordExistsAction.CREATE_ONLY;
     }
 
     public CompletableFuture<RentalOrder> save(RentalOrder order) {
         CompletableFuture<RentalOrder> future = new CompletableFuture<>();
 
-        WritePolicy writePolicy = new WritePolicy(client.writePolicyDefault);
-        writePolicy.recordExistsAction = RecordExistsAction.CREATE_ONLY;
-
         Key key = new Key(namespace, SET_NAME, order.getOrderId());
         Bin[] bins = {
                 new Bin("customerName", order.getCustomerName()),
-                new Bin("customerDOB", order.getCustomerDateOfBirth().toString()),
                 new Bin("licenseNumber", order.getLicenseNumber()),
                 new Bin("carNumberPlate", order.getCarNumberPlate()),
                 new Bin("carBrand", order.getCarBrand()),
@@ -74,15 +74,12 @@ public class RentalOrderRepository {
         CompletableFuture<List<RentalOrder>> future = new CompletableFuture<>();
         List<RentalOrder> rentalOrders = new ArrayList<>();
 
-        ScanPolicy scanPolicy = new ScanPolicy();
-
         client.scanAll(eventLoops.next(), new RecordSequenceListener() {
             @Override
             public void onRecord(Key key, Record record) throws AerospikeException {
                 rentalOrders.add(new RentalOrder(key.userKey.toString(), record.getString("customerName"),
-                        LocalDate.parse(record.getString("customerDOB")), record.getString("licenseNumber"),
-                        record.getString("carNumberPlate"), record.getString("carBrand"), record.getString("carModel"),
-                        record.getString("region")));
+                        record.getString("licenseNumber"), record.getString("carNumberPlate"),
+                        record.getString("carBrand"), record.getString("carModel"), record.getString("region")));
             }
 
             @Override
@@ -112,9 +109,8 @@ public class RentalOrderRepository {
                     return;
                 }
                 future.complete(new RentalOrder(key.userKey.toString(), record.getString("customerName"),
-                        LocalDate.parse(record.getString("customerDOB")), record.getString("licenseNumber"),
-                        record.getString("carNumberPlate"), record.getString("carBrand"), record.getString("carModel"),
-                        record.getString("region")));
+                        record.getString("licenseNumber"), record.getString("carNumberPlate"),
+                        record.getString("carBrand"), record.getString("carModel"), record.getString("region")));
             }
 
             @Override

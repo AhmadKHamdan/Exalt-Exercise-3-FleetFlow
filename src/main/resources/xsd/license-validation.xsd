@@ -1,0 +1,24 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="http://fleet.com/ministry/license"
+           xmlns:tns="http://fleet.com/ministry/license"
+           elementFormDefault="qualified">
+
+    <xs:element name="ValidateLicenseRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="licenseNumber" type="xs:string"/>
+                <xs:element name="holderName"    type="xs:string"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="ValidateLicenseResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="valid"  type="xs:boolean"/>
+                <xs:element name="reason" type="xs:string"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+</xs:schema>
