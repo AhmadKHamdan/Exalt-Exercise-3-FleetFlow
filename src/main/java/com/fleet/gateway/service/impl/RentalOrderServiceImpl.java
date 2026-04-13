@@ -1,7 +1,6 @@
 package com.fleet.gateway.service.impl;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -9,8 +8,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.fleet.common.dtos.RentalOrderRequest;
-import com.fleet.common.dtos.RentalOrderResponse;
+import com.fleet.gateway.dtos.RentalOrderRequest;
+import com.fleet.gateway.dtos.RentalOrderResponse;
 import com.fleet.gateway.mapper.RentalOrderMapper;
 import com.fleet.gateway.model.RentalOrder;
 import com.fleet.gateway.repository.CarRepository;
@@ -50,8 +49,13 @@ public class RentalOrderServiceImpl implements RentalOrderService {
     }
 
     @Override
-    public CompletableFuture<Optional<RentalOrderResponse>> getRentalById(String id) {
-        return null;
+    public CompletableFuture<RentalOrderResponse> getOrderById(String orderId) {
+        return rentalOrderRepository.findById(orderId)
+                .thenApply(order -> {
+                    if (order == null)
+                        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found: " + orderId);
+                    return mapper.toResponse(order);
+                });
     }
 
     @Override
@@ -60,7 +64,10 @@ public class RentalOrderServiceImpl implements RentalOrderService {
     }
 
     @Override
-    public CompletableFuture<Void> deleteRental(String id) {
-        return null;
+    public CompletableFuture<Void> deleteOrder(String orderId) {
+        return rentalOrderRepository.deleteById(orderId)
+                .exceptionally(ex -> {
+                    throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found: " + orderId);
+                });
     }
 }

@@ -14,6 +14,8 @@ import com.aerospike.client.Bin;
 import com.aerospike.client.Key;
 import com.aerospike.client.Record;
 import com.aerospike.client.async.NioEventLoops;
+import com.aerospike.client.listener.DeleteListener;
+import com.aerospike.client.listener.RecordListener;
 import com.aerospike.client.listener.RecordSequenceListener;
 import com.aerospike.client.listener.WriteListener;
 import com.aerospike.client.policy.RecordExistsAction;
@@ -93,6 +95,57 @@ public class RentalOrderRepository {
                 future.completeExceptionally(e);
             }
         }, scanPolicy, namespace, SET_NAME);
+
+        return future;
+    }
+
+    public CompletableFuture<RentalOrder> findById(String orderId) {
+        CompletableFuture<RentalOrder> future = new CompletableFuture<>();
+
+        Key key = new Key(namespace, SET_NAME, orderId);
+
+        client.get(eventLoops.next(), new RecordListener() {
+            @Override
+            public void onSuccess(Key key, Record record) {
+                if (record == null) {
+                    future.complete(null);
+                    return;
+                }
+                future.complete(new RentalOrder(key.userKey.toString(), record.getString("customerName"),
+                        LocalDate.parse(record.getString("customerDOB")), record.getString("licenseNumber"),
+                        record.getString("carNumberPlate"), record.getString("carBrand"), record.getString("carModel"),
+                        record.getString("region")));
+            }
+
+            @Override
+            public void onFailure(AerospikeException e) {
+                future.completeExceptionally(e);
+            }
+        }, null, key);
+
+        return future;
+    }
+
+    public CompletableFuture<Void> deleteById(String orderId) {
+        CompletableFuture<Void> future = new CompletableFuture<>();
+
+        Key key = new Key(namespace, SET_NAME, orderId);
+
+        client.delete(eventLoops.next(), new DeleteListener() {
+            @Override
+            public void onSuccess(Key key, boolean existed) {
+                if (existed) {
+                    future.complete(null);
+                } else {
+                    future.completeExceptionally(new RuntimeException("Rental order not found: " + orderId));
+                }
+            }
+
+            @Override
+            public void onFailure(AerospikeException e) {
+                future.completeExceptionally(e);
+            }
+        }, client.writePolicyDefault, key);
 
         return future;
     }

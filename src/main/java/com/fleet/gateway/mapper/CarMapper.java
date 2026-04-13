@@ -2,7 +2,7 @@ package com.fleet.gateway.mapper;
 
 import org.springframework.stereotype.Component;
 
-import com.fleet.common.dtos.CarResponse;
+import com.fleet.gateway.dtos.CarResponse;
 import com.fleet.gateway.model.Car;
 
 @Component

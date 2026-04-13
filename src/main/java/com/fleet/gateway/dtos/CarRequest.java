@@ -1,4 +1,4 @@
-package com.fleet.common.dtos;
+package com.fleet.gateway.dtos;
 
 import jakarta.validation.constraints.NotBlank;
 

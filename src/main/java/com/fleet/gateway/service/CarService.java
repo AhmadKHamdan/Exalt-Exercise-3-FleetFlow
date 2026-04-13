@@ -3,8 +3,8 @@ package com.fleet.gateway.service;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-import com.fleet.common.dtos.CarRequest;
-import com.fleet.common.dtos.CarResponse;
+import com.fleet.gateway.dtos.CarRequest;
+import com.fleet.gateway.dtos.CarResponse;
 
 public interface CarService {
 

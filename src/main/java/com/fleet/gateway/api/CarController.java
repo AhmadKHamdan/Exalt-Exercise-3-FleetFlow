@@ -1,7 +1,7 @@
 package com.fleet.gateway.api;
 
-import com.fleet.common.dtos.CarRequest;
-import com.fleet.common.dtos.CarResponse;
+import com.fleet.gateway.dtos.CarRequest;
+import com.fleet.gateway.dtos.CarResponse;
 import com.fleet.gateway.service.CarService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
