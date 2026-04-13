@@ -42,6 +42,6 @@ public class LicenseServiceImpl implements LicenseService {
 
     @Override
     public CompletableFuture<List<LicenseResponse>> getAllLicenses() {
-        return null;
+        return licenseRepository.findAll().thenApply(licenses -> licenses.stream().map(mapper::toResponse).toList());
     }
 }

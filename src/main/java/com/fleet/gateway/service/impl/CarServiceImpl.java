@@ -41,8 +41,7 @@ public class CarServiceImpl implements CarService {
 
     @Override
     public CompletableFuture<List<CarResponse>> getAllCars() {
-        return carRepository.findAll()
-                .thenApply(cars -> cars.stream().map(mapper::toResponse).toList());
+        return carRepository.findAll().thenApply(cars -> cars.stream().map(mapper::toResponse).toList());
     }
 
     @Override

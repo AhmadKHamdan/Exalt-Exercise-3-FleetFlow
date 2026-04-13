@@ -1,5 +1,8 @@
 package com.fleet.ministry.repository;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -9,9 +12,12 @@ import com.aerospike.client.AerospikeClient;
 import com.aerospike.client.AerospikeException;
 import com.aerospike.client.Bin;
 import com.aerospike.client.Key;
+import com.aerospike.client.Record;
 import com.aerospike.client.async.NioEventLoops;
+import com.aerospike.client.listener.RecordSequenceListener;
 import com.aerospike.client.listener.WriteListener;
 import com.aerospike.client.policy.RecordExistsAction;
+import com.aerospike.client.policy.ScanPolicy;
 import com.aerospike.client.policy.WritePolicy;
 import com.fleet.ministry.model.License;
 
@@ -55,6 +61,34 @@ public class LicenseRepository {
                 future.completeExceptionally(e);
             }
         }, writePolicy, key, bins);
+
+        return future;
+    }
+
+    public CompletableFuture<List<License>> findAll() {
+        CompletableFuture<List<License>> future = new CompletableFuture<>();
+        List<License> licenses = new ArrayList<>();
+
+        ScanPolicy scanPolicy = new ScanPolicy();
+
+        client.scanAll(eventLoops.next(), new RecordSequenceListener() {
+            @Override
+            public void onRecord(Key key, Record record) throws AerospikeException {
+                licenses.add(new License(key.userKey.toString(), record.getString("holderName"),
+                        LocalDate.parse(record.getString("dateOfBirth")), record.getString("nationalId"),
+                        LocalDate.parse(record.getString("expiryDate"))));
+            }
+
+            @Override
+            public void onSuccess() {
+                future.complete(licenses);
+            }
+
+            @Override
+            public void onFailure(AerospikeException e) {
+                future.completeExceptionally(e);
+            }
+        }, scanPolicy, namespace, SET_NAME);
 
         return future;
     }
