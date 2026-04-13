@@ -22,7 +22,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/rental-orders")
 @RequiredArgsConstructor
-public class RentalOrderController {;
+public class RentalOrderController {
 
     private final RentalOrderService rentalOrderService;
 
