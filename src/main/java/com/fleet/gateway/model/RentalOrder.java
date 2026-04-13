@@ -1,10 +1,10 @@
 package com.fleet.gateway.model;
 
+import java.time.LocalDate;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.time.LocalDate;
 
 @Data
 @NoArgsConstructor
@@ -15,7 +15,8 @@ public class RentalOrder {
     private String customerName;
     private LocalDate customerDateOfBirth;
     private String licenseNumber;
-    private String carId;
+    private String carNumberPlate;
+    private String carBrand;
+    private String carModel;
     private String region;
-    private String status;
 }

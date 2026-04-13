@@ -141,4 +141,26 @@ public class CarRepository {
         return future;
     }
 
+    public CompletableFuture<Void> setAvailable(String numberPlate, boolean available) {
+        CompletableFuture<Void> future = new CompletableFuture<>();
+        WritePolicy updatePolicy = new WritePolicy(client.writePolicyDefault);
+        updatePolicy.recordExistsAction = RecordExistsAction.UPDATE_ONLY;
+
+        Key key = new Key(namespace, SET_NAME, numberPlate);
+        Bin bin = new Bin("available", available);
+
+        client.put(eventLoops.next(), new WriteListener() {
+            @Override
+            public void onSuccess(Key key) {
+                future.complete(null);
+            }
+
+            @Override
+            public void onFailure(AerospikeException e) {
+                future.completeExceptionally(e);
+            }
+        }, updatePolicy, key, bin);
+
+        return future;
+    }
 }
