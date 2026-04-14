@@ -11,6 +11,7 @@ import com.fleet.common.exception.LicenseValidationException;
 import com.fleet.gateway.client.MinistrySOAPClient;
 import com.fleet.gateway.dtos.RentalOrderRequest;
 import com.fleet.gateway.dtos.RentalOrderResponse;
+import com.fleet.gateway.kafka.RentalOrderEventPublisher;
 import com.fleet.gateway.mapper.RentalOrderMapper;
 import com.fleet.gateway.model.RentalOrder;
 import com.fleet.gateway.repository.CarRepository;
@@ -29,6 +30,7 @@ public class RentalOrderServiceImpl implements RentalOrderService {
     private final RentalOrderRepository rentalOrderRepository;
     private final RentalOrderMapper mapper;
     private final MinistrySOAPClient ministrySOAPClient;
+    private final RentalOrderEventPublisher eventPublisher;
 
     @Override
     public CompletableFuture<RentalOrderResponse> createOrder(RentalOrderRequest request) {
@@ -53,11 +55,14 @@ public class RentalOrderServiceImpl implements RentalOrderService {
                     }
 
                     RentalOrder order = new RentalOrder(UUID.randomUUID().toString(), request.customerName(),
-                            request.licenseNumber(), car.getNumberPlate(), car.getBrand(), car.getModel(),
-                            request.region());
+                            request.licenseNumber(), car.getNumberPlate(), car.getBrand(), car.getModel());
 
-                    return rentalOrderRepository.save(order).thenCompose(savedOrder -> carRepository
-                            .setAvailable(car.getNumberPlate(), false).thenApply(v -> mapper.toResponse(savedOrder)));
+                    return rentalOrderRepository.save(order)
+                            .thenCompose(savedOrder -> carRepository.setAvailable(car.getNumberPlate(), false)
+                                    .thenApply(v -> {
+                                        eventPublisher.publishCreated(order.getOrderId());
+                                        return savedOrder;
+                                    }).thenApply(mapper::toResponse));
                 });
     }
 
@@ -73,6 +78,12 @@ public class RentalOrderServiceImpl implements RentalOrderService {
 
     @Override
     public CompletableFuture<Void> deleteOrder(String orderId) {
-        return rentalOrderRepository.deleteById(orderId);
+        return getOrderById(orderId)
+                .thenCompose(order -> carRepository.setAvailable(order.carNumberPlate(), true)
+                        .thenCompose(v -> rentalOrderRepository.deleteById(orderId)
+                                .thenApply(v2 -> {
+                                    eventPublisher.publishDeleted(order.orderId());
+                                    return null;
+                                })));
     }
 }
