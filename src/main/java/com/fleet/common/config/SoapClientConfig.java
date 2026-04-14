@@ -4,7 +4,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.oxm.jaxb.Jaxb2Marshaller;
 
-import com.fleet.gateway.client.MinistrySOAPClient;
+import com.fleet.gateway.soap.MinistrySOAPClient;
+import com.fleet.ministry.generated.ValidateLicenseRequest;
+import com.fleet.ministry.generated.ValidateLicenseResponse;
 
 @Configuration
 public class SoapClientConfig {
@@ -12,8 +14,7 @@ public class SoapClientConfig {
     @Bean
     Jaxb2Marshaller marshaller() {
         Jaxb2Marshaller marshaller = new Jaxb2Marshaller();
-        marshaller.setClassesToBeBound(com.fleet.ministry.generated.ValidateLicenseRequest.class,
-                com.fleet.ministry.generated.ValidateLicenseResponse.class);
+        marshaller.setClassesToBeBound(ValidateLicenseRequest.class, ValidateLicenseResponse.class);
         return marshaller;
     }
 

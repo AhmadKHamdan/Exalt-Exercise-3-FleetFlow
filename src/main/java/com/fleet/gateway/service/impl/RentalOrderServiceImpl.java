@@ -8,7 +8,6 @@ import org.springframework.stereotype.Service;
 
 import com.fleet.common.exception.CarNotAvailableException;
 import com.fleet.common.exception.LicenseValidationException;
-import com.fleet.gateway.client.MinistrySOAPClient;
 import com.fleet.gateway.dtos.RentalOrderRequest;
 import com.fleet.gateway.dtos.RentalOrderResponse;
 import com.fleet.gateway.kafka.RentalOrderEventPublisher;
@@ -17,6 +16,7 @@ import com.fleet.gateway.model.RentalOrder;
 import com.fleet.gateway.repository.CarRepository;
 import com.fleet.gateway.repository.RentalOrderRepository;
 import com.fleet.gateway.service.RentalOrderService;
+import com.fleet.gateway.soap.MinistrySOAPClient;
 import com.fleet.ministry.generated.ValidateLicenseRequest;
 import com.fleet.ministry.generated.ValidateLicenseResponse;
 
