@@ -8,10 +8,7 @@ import com.fleet.ministry.generated.ValidateLicenseResponse;
 
 @Component
 public class MinistrySOAPClient extends WebServiceGatewaySupport {
-
-    private final String ministryUrl = "http://localhost:8080/ws";
-
     public ValidateLicenseResponse validateLicense(ValidateLicenseRequest request) {
-        return (ValidateLicenseResponse) getWebServiceTemplate().marshalSendAndReceive(ministryUrl, request);
+        return (ValidateLicenseResponse) getWebServiceTemplate().marshalSendAndReceive(request);
     }
 }

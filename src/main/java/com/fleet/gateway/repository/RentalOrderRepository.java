@@ -53,7 +53,6 @@ public class RentalOrderRepository {
                 new Bin("carNumberPlate", order.getCarNumberPlate()),
                 new Bin("carBrand", order.getCarBrand()),
                 new Bin("carModel", order.getCarModel()),
-                new Bin("region", order.getRegion()),
         };
 
         client.put(eventLoops.next(), new WriteListener() {
@@ -147,6 +146,6 @@ public class RentalOrderRepository {
     private RentalOrder mapRecord(Key key, Record record) {
         return new RentalOrder(key.userKey.toString(), record.getString("customerName"),
                 record.getString("licenseNumber"), record.getString("carNumberPlate"), record.getString("carBrand"),
-                record.getString("carModel"), record.getString("region"));
+                record.getString("carModel"));
     }
 }

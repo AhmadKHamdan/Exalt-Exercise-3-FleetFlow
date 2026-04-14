@@ -72,6 +72,7 @@ public class CarRepository {
                             "Car with number plate " + car.getNumberPlate() + " already exists"));
                     return;
                 }
+                future.completeExceptionally(e);
             }
         }, writePolicy, key, bins);
 

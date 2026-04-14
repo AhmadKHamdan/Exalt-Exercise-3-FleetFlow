@@ -6,9 +6,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Repository;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.aerospike.client.AerospikeClient;
 import com.aerospike.client.AerospikeException;
@@ -24,6 +22,7 @@ import com.aerospike.client.policy.RecordExistsAction;
 import com.aerospike.client.policy.ScanPolicy;
 import com.aerospike.client.policy.WritePolicy;
 import com.fleet.common.exception.DuplicateEntityException;
+import com.fleet.common.exception.NotFoundException;
 import com.fleet.ministry.model.License;
 
 @Repository
@@ -49,7 +48,7 @@ public class LicenseRepository {
     public CompletableFuture<Void> save(License license) {
         CompletableFuture<Void> future = new CompletableFuture<>();
         Key key = new Key(namespace, SET, license.getLicenseNumber());
-        
+
         Bin[] bins = {
                 new Bin("holderName", license.getHolderName()),
                 new Bin("dateOfBirth", license.getDateOfBirth().toString()),
@@ -110,8 +109,7 @@ public class LicenseRepository {
             @Override
             public void onSuccess(Key key, Record record) {
                 if (record == null) {
-                    future.completeExceptionally(
-                            new ResponseStatusException(HttpStatus.NOT_FOUND, "License not found: " + licenseNumber));
+                    future.completeExceptionally(NotFoundException.forLicense(licenseNumber));
                     return;
                 }
                 future.complete(mapRecord(key, record));

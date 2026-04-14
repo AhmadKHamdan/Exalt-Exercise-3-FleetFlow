@@ -15,5 +15,4 @@ public class RentalOrder {
     private String carNumberPlate;
     private String carBrand;
     private String carModel;
-    private String region;
 }

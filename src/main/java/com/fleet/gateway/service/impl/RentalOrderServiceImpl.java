@@ -6,8 +6,8 @@ import java.util.concurrent.CompletableFuture;
 
 import org.springframework.stereotype.Service;
 
+import com.fleet.common.exception.CarNotAvailableException;
 import com.fleet.common.exception.LicenseValidationException;
-import com.fleet.common.exception.NotFoundException;
 import com.fleet.gateway.client.MinistrySOAPClient;
 import com.fleet.gateway.dtos.RentalOrderRequest;
 import com.fleet.gateway.dtos.RentalOrderResponse;
@@ -34,12 +34,12 @@ public class RentalOrderServiceImpl implements RentalOrderService {
     public CompletableFuture<RentalOrderResponse> createOrder(RentalOrderRequest request) {
         return carRepository.findById(request.carNumberPlate())
                 .thenCompose(car -> {
-                    if (car == null) {
-                        throw NotFoundException.forCar(request.carNumberPlate());
+                    if (!car.isAvailable()) {
+                        throw CarNotAvailableException.forCar(request.carNumberPlate());
                     }
 
                     if (!car.isAvailable()) {
-                        throw new IllegalStateException("Car not available: " + request.carNumberPlate());
+                        throw CarNotAvailableException.forCar(request.carNumberPlate());
                     }
 
                     ValidateLicenseRequest licenseRequest = new ValidateLicenseRequest();
