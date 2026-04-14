@@ -58,6 +58,9 @@ dependencies {
     jaxb 'org.glassfish.jaxb:jaxb-xjc'
     jaxb 'org.glassfish.jaxb:jaxb-runtime'
 
+    // Swagger
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:2.7.0")
+    
     // Test
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.kafka:spring-kafka-test'
