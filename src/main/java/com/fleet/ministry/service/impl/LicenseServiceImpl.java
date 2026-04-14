@@ -25,16 +25,16 @@ public class LicenseServiceImpl implements LicenseService {
     public CompletableFuture<LicenseResponse> createLicense(LicenseRequest request) {
         License license = new License(request.licenseNumber(), request.holderName(), request.dateOfBirth(),
                 request.nationalId(), request.expiryDate());
-        return licenseRepository.save(license).thenApply(v -> mapper.toResponse(license));
+        return licenseRepository.save(license).thenApplyAsync(v -> mapper.toResponse(license));
     }
 
     @Override
     public CompletableFuture<List<LicenseResponse>> getAllLicenses() {
-        return licenseRepository.findAll().thenApply(licenses -> licenses.stream().map(mapper::toResponse).toList());
+        return licenseRepository.findAll().thenApplyAsync(licenses -> licenses.stream().map(mapper::toResponse).toList());
     }
 
     @Override
     public CompletableFuture<LicenseResponse> getLicenseById(String licenseNumber) {
-        return licenseRepository.findById(licenseNumber).thenApply(mapper::toResponse);
+        return licenseRepository.findById(licenseNumber).thenApplyAsync(mapper::toResponse);
     }
 }

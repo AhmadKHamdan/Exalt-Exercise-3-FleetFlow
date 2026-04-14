@@ -23,7 +23,7 @@ public class LicenseValidationEndpoint {
     @ResponsePayload
     public ValidateLicenseResponse validateLicense(@RequestPayload ValidateLicenseRequest request) {
         return licenseService.getLicenseById(request.getLicenseNumber())
-                .thenApply(license -> {
+                .thenApplyAsync(license -> {
                     ValidateLicenseResponse response = new ValidateLicenseResponse();
 
                     if (!license.holderName().equalsIgnoreCase(request.getHolderName())) {

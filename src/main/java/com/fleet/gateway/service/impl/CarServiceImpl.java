@@ -24,12 +24,12 @@ public class CarServiceImpl implements CarService {
     @Override
     public CompletableFuture<CarResponse> createCar(CarRequest request) {
         Car car = new Car(request.numberPlate(), request.brand(), request.model(), true);
-        return carRepository.save(car).thenApply(v -> mapper.toResponse(car));
+        return carRepository.save(car).thenApplyAsync(v -> mapper.toResponse(car));
     }
 
     @Override
     public CompletableFuture<List<CarResponse>> getAllCars() {
-        return carRepository.findAll().thenApply(cars -> cars.stream().map(mapper::toResponse).toList());
+        return carRepository.findAll().thenApplyAsync(cars -> cars.stream().map(mapper::toResponse).toList());
     }
 
     @Override

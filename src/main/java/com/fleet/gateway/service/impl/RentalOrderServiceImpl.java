@@ -35,11 +35,7 @@ public class RentalOrderServiceImpl implements RentalOrderService {
     @Override
     public CompletableFuture<RentalOrderResponse> createOrder(RentalOrderRequest request) {
         return carRepository.findById(request.carNumberPlate())
-                .thenCompose(car -> {
-                    if (!car.isAvailable()) {
-                        throw CarNotAvailableException.forCar(request.carNumberPlate());
-                    }
-
+                .thenComposeAsync(car -> {
                     if (!car.isAvailable()) {
                         throw CarNotAvailableException.forCar(request.carNumberPlate());
                     }
@@ -58,30 +54,32 @@ public class RentalOrderServiceImpl implements RentalOrderService {
                             request.licenseNumber(), car.getNumberPlate(), car.getBrand(), car.getModel());
 
                     return rentalOrderRepository.save(order)
-                            .thenCompose(savedOrder -> carRepository.setAvailable(car.getNumberPlate(), false)
-                                    .thenApply(v -> {
-                                        eventPublisher.publishCreated(order.getOrderId());
-                                        return savedOrder;
-                                    }).thenApply(mapper::toResponse));
+                            .thenComposeAsync(v -> carRepository.setAvailable(car.getNumberPlate(), false))
+                            .thenApplyAsync(v -> {
+                                eventPublisher.publishCreated(order.getOrderId());
+                                return v;
+                            })
+                            .thenApplyAsync(v -> mapper.toResponse(order));
                 });
     }
 
     @Override
     public CompletableFuture<RentalOrderResponse> getOrderById(String orderId) {
-        return rentalOrderRepository.findById(orderId).thenApply(mapper::toResponse);
+        return rentalOrderRepository.findById(orderId).thenApplyAsync(mapper::toResponse);
     }
 
     @Override
     public CompletableFuture<List<RentalOrderResponse>> getAllOrders() {
-        return rentalOrderRepository.findAll().thenApply(orders -> orders.stream().map(mapper::toResponse).toList());
+        return rentalOrderRepository.findAll()
+                .thenApplyAsync(orders -> orders.stream().map(mapper::toResponse).toList());
     }
 
     @Override
     public CompletableFuture<Void> deleteOrder(String orderId) {
         return getOrderById(orderId)
-                .thenCompose(order -> carRepository.setAvailable(order.carNumberPlate(), true)
-                        .thenCompose(v -> rentalOrderRepository.deleteById(orderId)
-                                .thenApply(v2 -> {
+                .thenComposeAsync(order -> carRepository.setAvailable(order.carNumberPlate(), true)
+                        .thenComposeAsync(v -> rentalOrderRepository.deleteById(orderId)
+                                .thenApplyAsync(v2 -> {
                                     eventPublisher.publishDeleted(order.orderId());
                                     return null;
                                 })));

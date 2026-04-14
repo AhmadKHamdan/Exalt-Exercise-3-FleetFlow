@@ -27,11 +27,11 @@ public class LicenseController {
     @PostMapping
     public CompletableFuture<ResponseEntity<LicenseResponse>> createLicense(
             @Valid @RequestBody LicenseRequest request) {
-        return licenseService.createLicense(request).thenApply(ResponseEntity::ok);
+        return licenseService.createLicense(request).thenApplyAsync(ResponseEntity::ok);
     }
 
     @GetMapping
     public CompletableFuture<ResponseEntity<List<LicenseResponse>>> getAllLicenses() {
-        return licenseService.getAllLicenses().thenApply(ResponseEntity::ok);
+        return licenseService.getAllLicenses().thenApplyAsync(ResponseEntity::ok);
     }
 }

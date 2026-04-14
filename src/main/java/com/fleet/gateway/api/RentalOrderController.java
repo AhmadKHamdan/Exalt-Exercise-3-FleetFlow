@@ -29,21 +29,21 @@ public class RentalOrderController {
     @PostMapping
     public CompletableFuture<ResponseEntity<RentalOrderResponse>> createOrder(
             @Valid @RequestBody RentalOrderRequest request) {
-        return rentalOrderService.createOrder(request).thenApply(ResponseEntity::ok);
+        return rentalOrderService.createOrder(request).thenApplyAsync(ResponseEntity::ok);
     }
 
     @GetMapping
     public CompletableFuture<ResponseEntity<List<RentalOrderResponse>>> getAllRentalOrders() {
-        return rentalOrderService.getAllOrders().thenApply(ResponseEntity::ok);
+        return rentalOrderService.getAllOrders().thenApplyAsync(ResponseEntity::ok);
     }
 
     @GetMapping("/{id}")
     public CompletableFuture<ResponseEntity<RentalOrderResponse>> getOrderById(@PathVariable String id) {
-        return rentalOrderService.getOrderById(id).thenApply(ResponseEntity::ok);
+        return rentalOrderService.getOrderById(id).thenApplyAsync(ResponseEntity::ok);
     }
 
     @DeleteMapping("/{id}")
     public CompletableFuture<ResponseEntity<Void>> deleteOrder(@PathVariable String id) {
-        return rentalOrderService.deleteOrder(id).thenApply(v -> ResponseEntity.noContent().build());
+        return rentalOrderService.deleteOrder(id).thenApplyAsync(v -> ResponseEntity.noContent().build());
     }
 }
