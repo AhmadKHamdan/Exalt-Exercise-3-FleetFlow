@@ -1,4 +1,4 @@
-package com.fleet.common.config;
+package com.fleet.gateway.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

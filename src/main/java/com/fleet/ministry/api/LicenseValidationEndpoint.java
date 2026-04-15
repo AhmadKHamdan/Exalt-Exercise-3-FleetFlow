@@ -13,12 +13,23 @@ import com.fleet.ministry.service.LicenseService;
 
 import lombok.RequiredArgsConstructor;
 
+/**
+ * SOAP endpoint that validates a driver license
+ * Checks that the holder name matches and the license has not expired
+ */
 @Endpoint
 @RequiredArgsConstructor
 public class LicenseValidationEndpoint {
 
     private final LicenseService licenseService;
 
+    /**
+     * Validates a license by number and holder name
+     * Returns invalid if the name does not match or the license is expired
+     *
+     * @param request the SOAP request containing licenseNumber and holderName
+     * @return a ValidateLicenseResponse with valid flag and reason
+     */
     @PayloadRoot(namespace = "http://fleet.com/ministry/license", localPart = "ValidateLicenseRequest")
     @ResponsePayload
     public ValidateLicenseResponse validateLicense(@RequestPayload ValidateLicenseRequest request) {

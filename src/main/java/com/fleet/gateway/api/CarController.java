@@ -19,6 +19,10 @@ import com.fleet.gateway.service.CarService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * REST controller for managing cars
+ * Exposes endpoints under /cars
+ */
 @RestController
 @RequestMapping("/cars")
 @RequiredArgsConstructor

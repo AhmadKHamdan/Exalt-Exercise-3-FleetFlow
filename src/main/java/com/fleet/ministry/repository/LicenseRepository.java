@@ -25,6 +25,10 @@ import com.fleet.common.exception.DuplicateEntityException;
 import com.fleet.common.exception.NotFoundException;
 import com.fleet.ministry.model.License;
 
+/**
+ * Repository responsible for storing and retrieving license entities from the
+ * database
+ */
 @Repository
 public class LicenseRepository {
 
@@ -45,6 +49,12 @@ public class LicenseRepository {
         this.writePolicy.recordExistsAction = RecordExistsAction.CREATE_ONLY;
     }
 
+    /**
+     * Saves a new license
+     *
+     * @param license the license to store
+     * @return a future resolving to the saved license
+     */
     public CompletableFuture<Void> save(License license) {
         CompletableFuture<Void> future = new CompletableFuture<>();
         Key key = new Key(namespace, SET, license.getLicenseNumber());
@@ -77,6 +87,11 @@ public class LicenseRepository {
         return future;
     }
 
+    /**
+     * Scans and returns all license records
+     *
+     * @return a future resolving to a list of all licenses
+     */
     public CompletableFuture<List<License>> findAll() {
         CompletableFuture<List<License>> future = new CompletableFuture<>();
         List<License> licenses = new ArrayList<>();
@@ -101,6 +116,12 @@ public class LicenseRepository {
         return future;
     }
 
+    /**
+     * Looks up a license by its number
+     *
+     * @param licenseNumber the license number to search for
+     * @return a future resolving to the found license
+     */
     public CompletableFuture<License> findById(String licenseNumber) {
         CompletableFuture<License> future = new CompletableFuture<>();
         Key key = new Key(namespace, SET, licenseNumber);

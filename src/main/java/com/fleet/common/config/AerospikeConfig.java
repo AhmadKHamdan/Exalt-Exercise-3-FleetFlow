@@ -11,6 +11,10 @@ import com.aerospike.client.async.NioEventLoops;
 import com.aerospike.client.policy.ClientPolicy;
 import com.aerospike.client.policy.WritePolicy;
 
+/**
+ * Sets up the Aerospike database connection
+ * Creates the event loops and the client used in the app
+ */
 @Configuration
 public class AerospikeConfig {
 
@@ -20,6 +24,11 @@ public class AerospikeConfig {
     @Value("${aerospike.port}")
     private int port;
 
+    /**
+     * Creates a pool of non-blocking I/O event loops, one per available CPU core
+     *
+     * @return the configured NioEventLoops instance
+     */
     @Bean(destroyMethod = "close")
     NioEventLoops eventLoops() {
         EventPolicy eventPolicy = new EventPolicy();
@@ -27,6 +36,12 @@ public class AerospikeConfig {
         return new NioEventLoops(eventPolicy, loops);
     }
 
+    /**
+     * Builds and returns the Aerospike client using the configuration
+     *
+     * @param eventLoops the event loops to attach to the client
+     * @return a configured AerospikeClient
+     */
     @Bean(destroyMethod = "close")
     AerospikeClient aerospikeClient(NioEventLoops eventLoops) {
         ClientPolicy clientPolicy = new ClientPolicy();

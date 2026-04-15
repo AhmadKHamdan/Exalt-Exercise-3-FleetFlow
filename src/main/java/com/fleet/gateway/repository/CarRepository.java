@@ -25,6 +25,10 @@ import com.fleet.common.exception.DuplicateEntityException;
 import com.fleet.common.exception.NotFoundException;
 import com.fleet.gateway.model.Car;
 
+/**
+ * Repository responsible for storing and retrieving car entities from the
+ * database
+ */
 @Repository
 public class CarRepository {
 
@@ -49,6 +53,12 @@ public class CarRepository {
         this.updatePolicy.recordExistsAction = RecordExistsAction.UPDATE_ONLY;
     }
 
+    /**
+     * Saves a new car
+     *
+     * @param car the car to store
+     * @return a future resolving to the saved car
+     */
     public CompletableFuture<Void> save(Car car) {
         CompletableFuture<Void> future = new CompletableFuture<>();
         Key key = new Key(namespace, SET, car.getNumberPlate());
@@ -79,6 +89,11 @@ public class CarRepository {
         return future;
     }
 
+    /**
+     * Scans and returns all car records
+     *
+     * @return a future resolving to a list of all cars
+     */
     public CompletableFuture<List<Car>> findAll() {
         CompletableFuture<List<Car>> future = new CompletableFuture<>();
         List<Car> cars = new ArrayList<>();
@@ -103,6 +118,12 @@ public class CarRepository {
         return future;
     }
 
+    /**
+     * Looks up a car by its number plate
+     *
+     * @param numberPlate the car number plate to search for
+     * @return a future resolving to the found car
+     */
     public CompletableFuture<Car> findById(String numberPlate) {
         CompletableFuture<Car> future = new CompletableFuture<>();
         Key key = new Key(namespace, SET, numberPlate);
@@ -127,6 +148,12 @@ public class CarRepository {
         return future;
     }
 
+    /**
+     * Deletes a car by its number plate
+     *
+     * @param numberPlate the number plate of the car to delete
+     * @return a future that completes when the deletion succeeds
+     */
     public CompletableFuture<Void> deleteById(String numberPlate) {
         CompletableFuture<Void> future = new CompletableFuture<>();
         Key key = new Key(namespace, SET, numberPlate);
@@ -151,6 +178,12 @@ public class CarRepository {
         return future;
     }
 
+    /**
+     * 
+     * @param numberPlate
+     * @param available
+     * @return
+     */
     public CompletableFuture<Void> setAvailable(String numberPlate, boolean available) {
         CompletableFuture<Void> future = new CompletableFuture<>();
 

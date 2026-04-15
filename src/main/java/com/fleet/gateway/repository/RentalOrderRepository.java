@@ -23,6 +23,10 @@ import com.aerospike.client.policy.WritePolicy;
 import com.fleet.common.exception.NotFoundException;
 import com.fleet.gateway.model.RentalOrder;
 
+/**
+ * Repository responsible for storing and retrieving order entities from the
+ * database
+ */
 @Repository
 public class RentalOrderRepository {
 
@@ -43,6 +47,12 @@ public class RentalOrderRepository {
         this.writePolicy.recordExistsAction = RecordExistsAction.CREATE_ONLY;
     }
 
+    /**
+     * Saves a new rental order
+     *
+     * @param order the order to store
+     * @return a future resolving to the saved order
+     */
     public CompletableFuture<RentalOrder> save(RentalOrder order) {
         CompletableFuture<RentalOrder> future = new CompletableFuture<>();
         Key key = new Key(namespace, SET_NAME, order.getOrderId());
@@ -70,6 +80,11 @@ public class RentalOrderRepository {
         return future;
     }
 
+    /**
+     * Scans and returns all rental order records
+     *
+     * @return a future resolving to a list of all orders
+     */
     public CompletableFuture<List<RentalOrder>> findAll() {
         CompletableFuture<List<RentalOrder>> future = new CompletableFuture<>();
         List<RentalOrder> list = new ArrayList<>();
@@ -94,6 +109,12 @@ public class RentalOrderRepository {
         return future;
     }
 
+    /**
+     * Looks up a rental order by its ID
+     *
+     * @param orderId the order ID to search for
+     * @return a future resolving to the found order
+     */
     public CompletableFuture<RentalOrder> findById(String orderId) {
         CompletableFuture<RentalOrder> future = new CompletableFuture<>();
         Key key = new Key(namespace, SET_NAME, orderId);
@@ -118,6 +139,12 @@ public class RentalOrderRepository {
         return future;
     }
 
+    /**
+     * Deletes a rental order by its ID
+     *
+     * @param orderId the ID of the order to delete
+     * @return a future that completes when the deletion succeeds
+     */
     public CompletableFuture<Void> deleteById(String orderId) {
         CompletableFuture<Void> future = new CompletableFuture<>();
         Key key = new Key(namespace, SET_NAME, orderId);
